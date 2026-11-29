@@ -60,11 +60,10 @@ body{margin:0;background:var(--night);color:var(--bone);font-family:var(--body);
   background:linear-gradient(#ffffff,#ddd6fb);border:2px solid var(--ink);padding:4px 11px;cursor:pointer;border-radius:999px;box-shadow:0 3px 0 var(--ink)}
 .hbtn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
 .hbtn:focus-visible,.btn:focus-visible,.card:focus-visible,.tile:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
-#zones{position:absolute;inset:0;display:grid;grid-template-rows:1fr 1fr;pointer-events:none;transition:opacity .4s}
-#zones div{display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:clamp(13px,2.2vw,20px);color:#fff}
-#zones .zt{background:linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,.04));border-bottom:3px dashed rgba(255,255,255,.5)}
-#zones .zb{background:linear-gradient(rgba(0,0,0,.02),rgba(0,0,0,.16))}
-#zones span{background:rgba(23,15,51,.7);padding:7px 14px;border-radius:999px;border:2px solid rgba(255,255,255,.3)}
+#zones{position:absolute;left:0;right:0;bottom:2.5%;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:0 12px;pointer-events:none;transition:opacity .4s}
+#zones span{display:flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;font-size:clamp(14px,2.3vw,20px);color:#fff;
+  background:rgba(23,15,51,.75);padding:7px 16px;border-radius:999px;border:2px solid rgba(255,255,255,.35)}
+#zones b{color:var(--amber);font-weight:700}
 #banner{position:absolute;left:0;right:0;top:20%;text-align:center;pointer-events:none;font-family:var(--display)}
 .ol{text-shadow:2px 2px 0 var(--ink),-2px 2px 0 var(--ink),2px -2px 0 var(--ink),-2px -2px 0 var(--ink),0 4px 0 var(--ink)}
 #banner h2{margin:0;font-size:clamp(22px,4.4vw,44px);font-weight:700;color:var(--amber)}
@@ -150,7 +149,7 @@ h1.t{margin:0;text-align:center;font-family:var(--display);font-weight:700;font-
         <button class="hbtn" id="bSound" type="button">Suono</button>
         <button class="hbtn" id="bPause" type="button">Pausa</button>
       </div>
-      <div id="zones"><div class="zt"><span>Tocca qui: SALTA ▲</span></div><div class="zb"><span>Tieni premuto qui: ABBASSATI ▼</span></div></div>
+      <div id="zones"><span id="hintJump"></span><span id="hintDuck"></span></div>
       <div id="banner"></div>
     </div>
   </div>
@@ -162,8 +161,8 @@ h1.t{margin:0;text-align:center;font-family:var(--display);font-weight:700;font-
     <p class="tag">Il mondo preistorico sta finendo. Vulcani, meteoriti, valanghe e tsunami: il tuo dinosauro corre senza fermarsi, tu lo fai saltare e abbassare per arrivare al rifugio.</p>
     <div class="row"><button class="btn" id="bPlay" type="button">Gioca!</button></div>
     <div class="how">
-      <div><b>Metà alta: salta</b>Tocca o clicca la parte alta dello schermo. Da tastiera: spazio o freccia su.</div>
-      <div><b>Metà bassa: abbassati</b>Tieni premuto per passare sotto pterosauri e rami. In aria scendi più veloce.</div>
+      <div><b>Tocca per saltare</b>Un tocco o un clic in qualsiasi punto dello schermo. Da tastiera: spazio o freccia su.</div>
+      <div><b>Scorri in giù per abbassarti</b>Passa sotto pterosauri e rami; tieni il dito giù per restare basso. In aria scendi più veloce. Da tastiera: freccia giù.</div>
       <div><b>Non farti raggiungere</b>Ogni ostacolo urtato ti rallenta e il disastro si avvicina. Raccogli le uova per le stelle.</div>
     </div>
   </div>
@@ -460,7 +459,8 @@ function pitAt(x){for(const p of lv.pits){if(x>=p.x-40&&x<=p.x+p.w)return p;}ret
 /* ---------- Game state ---------- */
 let mode='demo',state='count',time=0,camX=0,threatX=0,shake=0,stateT=0,paused=false;
 let d=null,parts=[],amb=[],stats=null,tk=0.9;
-const input={duck:false,duckUntil:0,duckPointer:null,key:false};
+const input={duck:false,duckUntilMs:0,key:false};let gest=null;
+const TOUCH=window.matchMedia&&matchMedia('(pointer:coarse)').matches;
 
 function resetDino(){
   d={x:220,y:GROUND,vy:0,onGround:true,coyote:0,buffer:0,jumps:0,inv:0,stumble:0,hp:D.hp,ducking:false,shieldT:0,ph:0};
@@ -470,6 +470,9 @@ function startLevel(n){
   resetDino();threatX=d.x-150;parts=[];initAmb();
   tk=(0.9+n/9*0.065)-(D.echo?0.07:0);
   stats={eggs:0,hits:0};
+  input.duck=false;input.duckUntilMs=0;input.key=false;gest=null;
+  $('#hintJump').innerHTML=TOUCH?'Tocca: <b>SALTA</b>':'Clic o Spazio: <b>SALTA</b>';
+  $('#hintDuck').innerHTML=TOUCH?'Scorri in giù: <b>ABBASSATI</b>':'Freccia giù: <b>ABBASSATI</b>';
   showScreen(null);$('#hud').hidden=false;$('#zones').style.opacity=1;
   $('#shield').hidden=!D.shield;
   buildHearts();updateHUD(true);
@@ -489,17 +492,27 @@ function pressJump(){
   else d.buffer=0.14;
 }
 const stage=$('#stage');
+/* Touch/mouse: a tap jumps, a swipe down ducks (and holds while the finger stays down). */
+const JUMP_DELAY=80;
+function startDuck(){input.duck=true;input.duckUntilMs=performance.now()+450;}
 stage.addEventListener('pointerdown',e=>{
   audio();
   if(mode!=='game'||paused)return;
   if(e.target.closest('button'))return;
   e.preventDefault();
-  const r=cv.getBoundingClientRect();
-  if(e.clientY-r.top<r.height*0.5)pressJump();
-  else{input.duck=true;input.duckPointer=e.pointerId;input.duckUntil=time+0.3;}
+  try{stage.setPointerCapture(e.pointerId);}catch(err){}
+  const gs={id:e.pointerId,x:e.clientX,y:e.clientY,jumped:false,ducked:false};gest=gs;
+  setTimeout(()=>{if(gest===gs&&!gs.jumped&&!gs.ducked){gs.jumped=true;pressJump();}},JUMP_DELAY);
 });
-const releaseDuck=e=>{if(e.pointerId===input.duckPointer){input.duck=false;input.duckPointer=null;}};
-window.addEventListener('pointerup',releaseDuck);window.addEventListener('pointercancel',releaseDuck);
+stage.addEventListener('pointermove',e=>{
+  const gs=gest;if(!gs||e.pointerId!==gs.id||gs.ducked)return;
+  const dy=e.clientY-gs.y,dx=Math.abs(e.clientX-gs.x),thr=Math.max(16,stage.clientHeight*0.035);
+  if(dy>thr&&dy>dx){gs.ducked=true;startDuck();}
+});
+const endGest=e=>{const gs=gest;if(!gs||e.pointerId!==gs.id)return;
+  if(!gs.jumped&&!gs.ducked&&e.type==='pointerup'){gs.jumped=true;pressJump();}
+  input.duck=false;gest=null;};
+stage.addEventListener('pointerup',endGest);stage.addEventListener('pointercancel',endGest);
 window.addEventListener('keydown',e=>{
   if(mode!=='game')return;
   if(['Space','ArrowUp','KeyW'].includes(e.code)){e.preventDefault();audio();if(!e.repeat)pressJump();}
@@ -561,7 +574,7 @@ function step(dt){
   if(state==='win')spd=D.speed*0.7;
   d.x+=spd*dt;d.ph+=dt*spd/80;
   d.stumble=Math.max(0,d.stumble-dt);d.inv-=dt;d.coyote-=dt;d.buffer-=dt;d.shieldT=Math.max(0,d.shieldT-dt);
-  const duckHeld=input.duck||input.key||time<input.duckUntil;
+  const duckHeld=input.duck||input.key||performance.now()<input.duckUntilMs;
   if(d.buffer>0&&(d.onGround||d.coyote>0))doJump();
   let gr=GRAV;if(duckHeld&&!d.onGround&&d.vy>-50)gr*=2.4;if(D.floaty&&d.vy>0&&!duckHeld)gr*=0.6;
   const prevY=d.y,wasGround=d.onGround;
