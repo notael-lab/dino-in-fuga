@@ -26,6 +26,7 @@
   --body:'Nunito','Trebuchet MS',system-ui,sans-serif;
   color-scheme:dark;
 }
+*,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--night);color:var(--bone);font-family:var(--body);overflow:hidden;
@@ -49,15 +50,18 @@ body{margin:0;background:var(--night);color:var(--bone);font-family:var(--body);
 #eggN{font-variant-numeric:tabular-nums;text-shadow:0 2px 0 rgba(0,0,0,.35)}
 #shield{color:#8fe3ff;font-size:.8em;letter-spacing:.04em}
 #shield.off{color:rgba(255,255,255,.35)}
-.prog{flex:1;position:relative;height:clamp(10px,1.4vw,14px);background:rgba(23,15,51,.55);border:2px solid rgba(255,255,255,.25);border-radius:999px;min-width:60px}
+.prog{flex:1;position:relative;height:clamp(10px,1.4vw,14px);background:rgba(23,15,51,.55);border:2px solid rgba(255,255,255,.25);border-radius:999px;min-width:28px}
 .prog .fill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(#8ff07a,#3fb84f)}
 .prog .mk{position:absolute;top:50%;width:clamp(12px,1.7vw,17px);height:clamp(12px,1.7vw,17px);transform:translate(-50%,-50%);border:2.5px solid #fff;border-radius:50%;box-shadow:0 2px 0 rgba(0,0,0,.3)}
 .prog .mk.d{background:var(--amber)}
 .prog .mk.t{background:var(--ember)}
 .prog .flag{position:absolute;right:-3px;top:-9px;width:3px;height:calc(100% + 13px);background:#fff;border-radius:2px}
 .prog .flag::after{content:"";position:absolute;left:3px;top:0;border-left:11px solid var(--fern);border-top:5px solid transparent;border-bottom:5px solid transparent}
-.hbtn{pointer-events:auto;font-family:var(--display);font-weight:700;font-size:clamp(12px,1.6vw,15px);color:var(--ink);
-  background:linear-gradient(#ffffff,#ddd6fb);border:2px solid var(--ink);padding:4px 11px;cursor:pointer;border-radius:999px;box-shadow:0 3px 0 var(--ink)}
+.hbtn{pointer-events:auto;display:grid;place-items:center;width:clamp(32px,4.4vw,40px);height:clamp(32px,4.4vw,40px);flex:none;color:var(--ink);
+  background:linear-gradient(#ffffff,#ddd6fb);border:2px solid var(--ink);padding:0;cursor:pointer;border-radius:50%;box-shadow:0 3px 0 var(--ink)}
+.hbtn svg{width:58%;height:58%;display:block}
+#shield svg{width:clamp(14px,2vw,18px);height:auto;display:block}
+@media (max-width:520px){#hud .bar{gap:5px;padding-left:6px;padding-right:6px}.pill{padding:3px 7px}.hearts{padding:3px 6px}.heart{width:15px}}
 .hbtn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
 .hbtn:focus-visible,.btn:focus-visible,.card:focus-visible,.tile:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
 #zones{position:absolute;left:0;right:0;bottom:2.5%;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:0 12px;pointer-events:none;transition:opacity .4s}
@@ -144,10 +148,10 @@ h1.t{margin:0;text-align:center;font-family:var(--display);font-weight:700;font-
       <div class="bar">
         <div class="pill hearts" id="hearts"></div>
         <div class="pill"><span class="egg"><svg viewBox="0 0 12 15"><path d="M6 .8C9.2.8 11.2 6 11.2 9.2S8.9 14.2 6 14.2.8 12.4.8 9.2 2.8.8 6 .8z" fill="#fff6e0" stroke="#5a3a1a" stroke-width="1.2"/><circle cx="4.3" cy="7" r="1.2" fill="#56c24a"/><circle cx="7.8" cy="10" r="1" fill="#56c24a"/></svg></span><span id="eggN">0</span></div>
-        <span class="pill" id="shield" hidden>SCUDO</span>
+        <span class="pill" id="shield" hidden aria-label="Scudo" title="Scudo"><svg viewBox="0 0 20 22"><path d="M10 1 18 4v6c0 5.5-3.6 9.4-8 11-4.4-1.6-8-5.5-8-11V4z" fill="currentColor" stroke="#170f33" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
         <div class="prog" aria-hidden="true"><div class="fill" id="pfill"></div><div class="mk t" id="pt"></div><div class="mk d" id="pd"></div><div class="flag"></div></div>
-        <button class="hbtn" id="bSound" type="button">Suono</button>
-        <button class="hbtn" id="bPause" type="button">Pausa</button>
+        <button class="hbtn" id="bSound" type="button" aria-label="Suono"></button>
+        <button class="hbtn" id="bPause" type="button" aria-label="Pausa"><svg viewBox="0 0 20 20"><rect x="4" y="3" width="4.2" height="14" rx="1.6" fill="currentColor"/><rect x="11.8" y="3" width="4.2" height="14" rx="1.6" fill="currentColor"/></svg></button>
       </div>
       <div id="zones"><span id="hintJump"></span><span id="hintDuck"></span></div>
       <div id="banner"></div>
@@ -967,7 +971,8 @@ $('#bPause').addEventListener('click',togglePause);
 $('#bResume').addEventListener('click',togglePause);
 $('#bRestart').addEventListener('click',()=>startLevel(levelIdx));
 $('#bQuit').addEventListener('click',()=>{paused=false;toMenu();openLevels();});
-const bS=$('#bSound');const syncSound=()=>{bS.textContent=save.muted?'MUTO':'SUONO';};syncSound();
+const bS=$('#bSound');const SPK='<path d="M3 7.5h3.2L11 3.5v13l-4.8-4H3z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>';
+const syncSound=()=>{bS.innerHTML='<svg viewBox="0 0 20 20">'+SPK+(save.muted?'<path d="M13.5 7.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>':'<path d="M13.6 7a4.2 4.2 0 0 1 0 6M15.8 4.8a7.4 7.4 0 0 1 0 10.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>')+'</svg>';bS.setAttribute('aria-label',save.muted?'Attiva il suono':'Disattiva il suono');};syncSound();
 bS.addEventListener('click',()=>{audio();save.muted=!save.muted;persist();syncSound();});
 
 /* ---------- Sizing & loop ---------- */
