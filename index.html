@@ -1,3 +1,9 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a1220">
 <title>Dino in Fuga</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,7 +27,7 @@
 [hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--night);color:var(--bone);font-family:var(--display);overflow:hidden;
-  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
 #app{position:fixed;inset:0;display:grid;place-items:center;
   padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 #stage{position:relative;touch-action:none}
@@ -118,7 +124,8 @@ h1.t{margin:0;text-align:center;font-size:clamp(24px,4.5vw,42px);color:var(--amb
 .top-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-
+</head>
+<body>
 <div id="app">
   <div id="stage">
     <canvas id="game" width="480" height="270" aria-label="Area di gioco"></canvas>
@@ -180,8 +187,8 @@ h1.t{margin:0;text-align:center;font-size:clamp(24px,4.5vw,42px);color:var(--amb
 "use strict";
 const $=s=>document.querySelector(s);
 const cv=$('#game'), g=cv.getContext('2d');
-const VH=270, GROUND=226, GRAV=1050, DINO_SX=170;
-let VW=480;
+const VH=270, GROUND=226, GRAV=1050;
+let VW=480, CH=270, OY=0, DINO_SX=170;
 
 /* ---------- Data ---------- */
 const DINOS=[
@@ -464,12 +471,12 @@ function dust(x,y,n){for(let i=0;i<n;i++)parts.push({x:x+(Math.random()-.5)*D.w,
 function burst(x,y,n,cols,sp=120){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=sp*(.3+Math.random());parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,life:.5+Math.random()*.4,c:cols[i%cols.length],s:2+(Math.random()*2|0),grav:1});}}
 function initAmb(){amb=[];const n=T.part==='rain'?70:T.part==='sand'?60:45;for(let i=0;i<n;i++)amb.push(newAmb(true));}
 function newAmb(init){
-  const p={x:Math.random()*(VW+40),y:init?Math.random()*VH:-6,s:1+(Math.random()*2|0),r:Math.random()};
+  const p={x:Math.random()*(VW+40),y:init?Math.random()*CH-OY:-OY-6,s:1+(Math.random()*2|0),r:Math.random()};
   switch(T.part){
     case 'ash':p.vx=-12-Math.random()*10;p.vy=14+Math.random()*16;p.c=Math.random()<.5?'#8a7a80':'#b8a8a8';break;
     case 'ember':p.vx=-20-Math.random()*20;p.vy=-16-Math.random()*22;p.c=Math.random()<.5?'#ff8a2a':'#ffd04a';if(!init)p.y=VH+6;break;
     case 'rain':p.vx=-70;p.vy=260+Math.random()*80;p.c='#bcd8e8aa';p.s=1;p.len=5;break;
-    case 'sand':p.vx=180+Math.random()*120;p.vy=10+Math.random()*10;p.c=Math.random()<.5?'#f0c88a':'#c8904a';if(!init)p.x=-10,p.y=Math.random()*VH;break;
+    case 'sand':p.vx=180+Math.random()*120;p.vy=10+Math.random()*10;p.c=Math.random()<.5?'#f0c88a':'#c8904a';if(!init)p.x=-10,p.y=Math.random()*CH-OY;break;
     case 'snow':p.vx=-18-Math.random()*16;p.vy=24+Math.random()*24;p.c='#ffffff';break;
     case 'spray':p.vx=-30;p.vy=50+Math.random()*30;p.c='#e8f6ffaa';p.s=1;break;
     case 'dust':p.vx=-6+Math.random()*12;p.vy=20+Math.random()*30;p.c=Math.random()<.5?'#6a5a70':'#8a7aa0';break;
@@ -493,7 +500,7 @@ function win(){state='win';stateT=1.6;SFX.win();}
 function step(dt){
   time+=dt;
   for(const p of amb){p.x+=(p.vx||0)*dt;p.y+=(p.vy||0)*dt;if(T.part==='snow'||T.part==='ash')p.x+=Math.sin(time*2+p.r*9)*8*dt;
-    if(p.y>VH+8||p.y<-10||p.x<-12||p.x>VW+40){Object.assign(p,newAmb(false));if(T.part!=='sand'&&T.part!=='ember')p.x=Math.random()*(VW+40);}}
+    if(p.y>VH+8||p.y<-OY-10||p.x<-12||p.x>VW+40){Object.assign(p,newAmb(false));if(T.part!=='sand'&&T.part!=='ember')p.x=Math.random()*(VW+40);}}
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;if(p.life<=0){parts.splice(i,1);continue;}p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.grav)p.vy+=500*dt;}
   shake=Math.max(0,shake-dt*20);
 
@@ -569,9 +576,9 @@ function mixC(a,b,t){const pa=parseInt(a.slice(1),16),pb=parseInt(b.slice(1),16)
   const r=Math.round(lerp(pa>>16,pb>>16,t)),gg=Math.round(lerp(pa>>8&255,pb>>8&255,t)),bb=Math.round(lerp(pa&255,pb&255,t));return`rgb(${r},${gg},${bb})`;}
 let skyCache={key:'',bands:[]};
 function drawSky(){
-  const key=T.sky.join()+VW;
+  const key=T.sky.join()+VW+'|'+CH;
   if(skyCache.key!==key){skyCache.key=key;skyCache.bands=[];for(let i=0;i<30;i++)skyCache.bands.push(mixC(T.sky[1],T.sky[0],i/29));}
-  for(let i=0;i<30;i++)P(0,i*9,VW,9,skyCache.bands[i]);
+  const bh=Math.ceil(CH/30);for(let i=0;i<30;i++)P(0,i*bh-OY,VW,bh+1,skyCache.bands[i]);
   const prog=lv&&mode==='game'?Math.min(1,Math.max(0,d.x/lv.L)):0.3;
   if(T.streaks){for(let i=0;i<5;i++){const t=(time*0.35+i*0.37)%1.6;if(t>1)continue;const sx=VW*(.2+hash(i+Math.floor(time*0.35+i*0.37))*.9)-t*160,sy=10+t*90+i*6;
     for(let j=0;j<10;j++)P(sx+j*3,sy-j*2,2,2,j<2?'#fff6d0':j<5?'#ffb03a':'#ff5a1a66');}}
@@ -601,7 +608,7 @@ function drawBack(){
   // mid layer decorations
   const step=46,startW=Math.floor((mo-20)/step)*step;
   for(let wx=startW;wx<mo+VW+40;wx+=step){const hv=hash(wx);if(hv>0.6)continue;const sx=wx-mo+hv*20,by=GROUND-midH(sx+mo)+2;drawDeco(sx,by,hv);}
-  if(T.ceiling){for(let sx=0;sx<VW;sx+=4){const wx=sx+camX*0.9;const h=14+8*Math.sin(wx*0.05)+6*Math.sin(wx*0.13)+(hash(Math.floor(wx/4))*4);P(sx,0,4,h,'#2a2034');if(hash(Math.floor(wx/4)+7)>0.85)P(sx+1,h,2,6+hash(Math.floor(wx/4))*8,'#2a2034');}}
+  if(T.ceiling){for(let sx=0;sx<VW;sx+=4){const wx=sx+camX*0.9;const h=14+8*Math.sin(wx*0.05)+6*Math.sin(wx*0.13)+(hash(Math.floor(wx/4))*4);P(sx,-OY,4,h+OY,'#2a2034');if(hash(Math.floor(wx/4)+7)>0.85)P(sx+1,h,2,6+hash(Math.floor(wx/4))*8,'#2a2034');}}
 }
 function drawDeco(x,y,hv){
   const c=mixC(T.mid.length===7?T.mid:'#334433','#000000',0.25);
@@ -668,9 +675,9 @@ function drawObs(){
         P(sx+4,y+3,12,4,c1);P(sx,y+4,6,2,c1);P(sx-2,y+3,3,1,'#e8c060');P(sx+15,y+2,5,3,c1);P(sx+1,y+3,2,1,'#111');
         if(fl){P(sx+6,y-5,4,8,c2);P(sx+8,y-8,3,4,c2);}else{P(sx+6,y+7,4,2,c2);P(sx+3,y+8,8,1,c2);}break;}
       case 'over':{const by=o.h,cx=sx;
-        if(T.threat==='snow'){P(cx,0,o.w,by-12,'#8ab4d0');for(let i=0;i<o.w;i+=5){const l=6+hash(o.x+i)*6;P(cx+i,by-12,4,l,'#d8eef8');P(cx+i+1,by-12+l,2,12-l,'#d8eef8');}}
-        else if(T.ceiling){P(cx,0,o.w,by-10,T.over);for(let i=0;i<o.w;i+=4){const w=4;for(let j=0;j<10;j++){const ww=Math.max(1,Math.round(w*(1-j/10)));P(cx+i+(w-ww)/2,by-10+j,ww,1,j>6?'#b06ae0':T.over);}}}
-        else{P(cx+o.w/2-3,0,6,by-10,T.over);P(cx,by-14,o.w,10,T.overLeaf);P(cx+2,by-4,o.w-4,4,T.overLeaf);P(cx+4,by-16,o.w-8,2,T.overLeaf);for(let i=2;i<o.w-2;i+=6)P(cx+i,by-1,2,1,T.overLeaf);
+        if(T.threat==='snow'){P(cx,-OY,o.w,by-12+OY,'#8ab4d0');for(let i=0;i<o.w;i+=5){const l=6+hash(o.x+i)*6;P(cx+i,by-12,4,l,'#d8eef8');P(cx+i+1,by-12+l,2,12-l,'#d8eef8');}}
+        else if(T.ceiling){P(cx,-OY,o.w,by-10+OY,T.over);for(let i=0;i<o.w;i+=4){const w=4;for(let j=0;j<10;j++){const ww=Math.max(1,Math.round(w*(1-j/10)));P(cx+i+(w-ww)/2,by-10+j,ww,1,j>6?'#b06ae0':T.over);}}}
+        else{P(cx+o.w/2-3,-OY,6,by-10+OY,T.over);P(cx,by-14,o.w,10,T.overLeaf);P(cx+2,by-4,o.w-4,4,T.overLeaf);P(cx+4,by-16,o.w-8,2,T.overLeaf);for(let i=2;i<o.w-2;i+=6)P(cx+i,by-1,2,1,T.overLeaf);
           if(T.threat==='fire'){const fh=3+Math.abs(Math.sin(time*9+o.x))*5;P(cx+4,by-14-fh,4,fh,'#ff8a2a');P(cx+o.w-9,by-14-fh*0.7,4,fh*0.7,'#ffd04a');}}
         break;}
     }
@@ -693,9 +700,9 @@ const TH={
   snow:{c:['#b8c8d8','#e6eef6','#ffffff']}, rockfall:{c:['#4a4048','#6d6168','#958a90']}, impact:{c:['#ff5a1e','#ffcf5a','#fff6d8']}
 };
 function drawThreat(){
-  const fx=threatX-camX;if(fx<-60)return;
+  let fx=threatX-camX;{const gap=d.x-threatX;fx=Math.max(fx,4+14*Math.max(0,1-gap/150));}
   const s=T.threat,c=TH[s].c,t=time;
-  for(let y=0;y<VH;y+=2){
+  for(let y=-OY;y<VH;y+=2){
     let off=0,cc=c;
     if(s==='lava'){const top=GROUND-90;if(y<top){off=-(top-y)*0.55+Math.sin(y*0.07+t*2)*6-8;cc=['#2e2228','#4a3a3e',null];}else off=Math.sin(y*0.12+t*5)*3+Math.sin(y*0.05-t*3)*4-(y<top+16?(top+16-y)*0.6:0);}
     else if(s==='fire'||s==='meteor'||s==='impact'){off=Math.sin(y*0.3+t*14)*4+Math.sin(y*0.11-t*7)*6+(s==='impact'?Math.sin(y*0.02+t)*10:0);}
@@ -712,11 +719,12 @@ function drawThreat(){
     if(xx<0)continue;if(s==='flood'&&yy2<GROUND-64)continue;if(s==='wave'&&yy2<GROUND-150)continue;if(s==='lava'&&yy2<GROUND-90)continue;P(xx,yy2,3,3,c[1]);}
   if(s==='rockfall'){for(let i=0;i<5;i++){const by=((t*160+i*61)%(GROUND+20))-20,bx=fx-6+Math.sin(i*3)*8;P(bx-6,by-6,12,12,'#6a5e66');P(bx-4,by-4,4,4,'#958a90');}}
   // danger tint
-  if(mode==='game'){const gap=d.x-threatX;if(gap<110){g.fillStyle=`rgba(255,40,20,${(1-gap/110)*0.25})`;g.fillRect(0,0,VW,VH);}}
+  if(mode==='game'){const gap=d.x-threatX;if(gap<110){g.fillStyle=`rgba(255,40,20,${(1-gap/110)*0.25})`;g.fillRect(0,-OY,VW,CH);}}
 }
 function drawAmb(){for(const p of amb){if(p.len){P(p.x,p.y,1,p.len,p.c);}else if(T.part==='sand'){P(p.x,p.y,6,1,p.c);}else P(p.x,p.y,p.s,p.s,p.c);}}
 function render(){
   g.save();
+  g.translate(0,OY);
   if(shake>0)g.translate(Math.round((Math.random()-.5)*shake),Math.round((Math.random()-.5)*shake));
   drawSky();drawBack();drawGround();
   if(mode==='game'){drawPlats();drawFinish(false);drawObs();drawItems();}
@@ -730,7 +738,7 @@ function render(){
   if(mode==='game')drawFinish(true);
   for(const p of parts){const sx=p.screen?p.x-camX:p.x-camX;P(sx,p.y,p.s,p.s,p.c);}
   drawThreat();drawAmb();
-  if(T.ceiling){g.fillStyle='#00000040';g.fillRect(0,0,VW,VH);}
+  if(T.ceiling){g.fillStyle='#00000040';g.fillRect(0,-OY,VW,CH);}
   g.restore();
 }
 
@@ -836,10 +844,13 @@ function resize(){
   const app=$('#app'),r=app.getBoundingClientRect();
   const cs=getComputedStyle(app);
   const aw=r.width-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ah=r.height-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
-  VW=Math.round(Math.min(560,Math.max(400,VH*aw/ah)));
-  cv.width=VW;cv.height=VH;skyCache.key='';
+  const portrait=aw<ah;
+  VW=portrait?Math.round(Math.min(420,Math.max(320,aw/1.2))):Math.round(Math.min(560,Math.max(400,VH*aw/ah)));
   const sc=Math.min(aw/VW,ah/VH);
-  stage.style.width=Math.floor(VW*sc)+'px';stage.style.height=Math.floor(VH*sc)+'px';
+  CH=Math.max(VH,Math.min(Math.floor(ah/sc),Math.round(VH*2.6)));OY=CH-VH;
+  DINO_SX=VW>=440?170:Math.round(VW*0.28);
+  cv.width=VW;cv.height=CH;skyCache.key='';
+  stage.style.width=Math.floor(VW*sc)+'px';stage.style.height=Math.floor(CH*sc)+'px';
   g.imageSmoothingEnabled=false;
   if(amb.length)initAmb();
 }
@@ -858,3 +869,5 @@ try{window.claude?.hot?.snapshot?.(()=>({}));}catch(e){}
 if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start();
 })();
 </script>
+</body>
+</html>
