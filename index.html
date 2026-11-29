@@ -976,10 +976,10 @@ function resize(){
   const aw=app.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ah=app.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
   if(aw<10||ah<10)return;
   const portrait=aw<ah;
-  VW=portrait?Math.round(Math.min(420,Math.max(320,aw/1.2))):Math.round(Math.min(560,Math.max(400,VH*aw/ah)));
+  VW=portrait?Math.round(Math.min(340,Math.max(250,aw/1.5))):Math.round(Math.min(560,Math.max(400,VH*aw/ah)));
   const sc=Math.min(aw/VW,ah/VH);
   CH=Math.max(VH,Math.min(Math.floor(ah/sc),Math.round(VH*2.6)));OY=CH-VH;
-  DINO_SX=VW>=440?170:Math.round(VW*0.28);
+  DINO_SX=portrait?Math.round(VW*0.21):VW>=440?170:Math.round(VW*0.28);
   const cw=Math.floor(VW*sc),chh=Math.floor(CH*sc),dpr=Math.min(window.devicePixelRatio||1,2.5);
   stage.style.width=cw+'px';stage.style.height=chh+'px';
   cv.width=Math.round(cw*dpr);cv.height=Math.round(chh*dpr);K=cv.width/VW;gc.key='';
