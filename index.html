@@ -854,10 +854,15 @@ function resize(){
   g.imageSmoothingEnabled=false;
   if(amb.length)initAmb();
 }
-window.addEventListener('resize',resize);
+let lastSize='';
+function checkSize(){const a=$('#app'),k=a.clientWidth+'x'+a.clientHeight;if(k!==lastSize){lastSize=k;resize();}}
+window.addEventListener('resize',checkSize);
+window.addEventListener('orientationchange',()=>{setTimeout(checkSize,120);setTimeout(checkSize,500);});
+if(window.visualViewport)visualViewport.addEventListener('resize',checkSize);
 let last=0,acc=0;
 function frame(t){
   requestAnimationFrame(frame);
+  checkSize();
   const dt=Math.min(0.05,(t-last)/1000||0);last=t;
   if(!paused){acc+=dt;const H=1/120;while(acc>=H){step(H);acc-=H;}}
   render();
